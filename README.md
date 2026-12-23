@@ -1,72 +1,123 @@
-# AI-DocParse
+<div align="center">
 
-Fast, lean Rust web server (`axum`) that extracts structured JSON from invoices and delivery challans using **Gemini** (native PDF/image) or local **Ollama** (`qwen2.5vl:7b`), verifies **Indian GSTIN format + mod-36 checksum** and **line-item/totals arithmetic** in pure Rust, and serves a zero-build split-screen UI.
+# ⚡ AI-DocParse
 
-> The original Python prototype (`main.py` and `requirements.txt`) is archived under [`legacy/`](legacy/).
+**Fast, lean Rust web app that extracts structured JSON from invoices and delivery challans using Google Gemini or local Ollama vision models — with pure-Rust Indian GSTIN checksum & arithmetic verification.**
 
-## Features
+### 🚀 [Open Live Preview →](https://PREVIEW_URL_HERE)
 
-- **Lean `axum` server** (`src/main.rs`): static file serving, `GET /api/health`, capped multipart upload (`10 MiB`, magic-byte sniffing) on `POST /api/parse`, and live re-verification on `POST /api/verify`.
-- **Typed extraction & verification** (`src/parser.rs`): `ParsedDocument` / `LineItem` structs, Gemini native PDF/image client, Ollama vision client (`localhost:11434`), pure-Rust GSTIN format + mod-36 checksum check, and line-item/subtotal/tax/grand-total checks.
-- **Per-IP rate limiting** (`src/rate_limit.rs`): protects `POST /api/parse` with configurable fixed-window buckets and standard `429` + `Retry-After` responses (zero extra dependencies).
-- **Fast split-screen UI** (`static/`): drag-and-drop upload, PDF/image preview, 1-click **Try Sample Invoice** (runs real Rust checks with no API key required), editable fields with debounced live badges, and 1-click **JSON / CSV** export.
+`Rust (Edition 2024)` · `Axum 0.8` · `Tokio` · `Reqwest (rustls)` · `Google Gemini` · `Ollama Vision` · `Zero-Build Vanilla UI`
 
-## Quick Start
+</div>
 
-```sh
-# 1. Run the server (defaults to http://127.0.0.1:3000)
-cargo run --release
+> **Try it in 5 seconds:** Open the [Live Preview](https://PREVIEW_URL_HERE) and click **Try Sample Invoice** to test live pure-Rust GSTIN mod-36 checksum & totals verification — no account and no API key required.
 
-# 2. Open http://127.0.0.1:3000 and click "Try Sample Invoice"
+---
+
+## ✨ What It Does
+
+AI-DocParse pairs a lightweight single-binary Rust (`axum`) backend with a zero-framework split-screen web UI so you can upload PDFs or images, inspect extracted line items side by side with the original document, verify Indian GSTINs and math in real time, and export clean **JSON** or **CSV**.
+
+| Capability | Highlights |
+| --- | --- |
+| **Dual Extraction Engines** | **Google Gemini** (`gemini-2.5-flash`) supports native PDFs and images with strict `responseSchema` JSON output; **Local Ollama** runs vision models (`qwen3.5:9b`, `gemma4:12b`, `qwen2.5vl:7b`) privately on your machine for PNG, JPEG, and WebP images. |
+| **Pure-Rust Verification** | Validates 15-character **Indian GSTIN** format, state codes (including historical `25`/`28` codes), and mod-36 checksums, plus cross-checks every line item, subtotal, tax total, and grand total on every edit. |
+| **Split-Screen Review UI** | Drag-and-drop upload, scrollable zoomable image preview & inline PDF viewer, editable invoice/challan form, raw JSON view, 1-click **Recalc**, Dark/Light theme, and 1-click **JSON / CSV** export. |
+| **Fast & Lightweight** | Client-side 2000px image downscaling before upload, zero JS build step or frontend frameworks, and immediate buffer cleanup in Rust to keep peak memory low. |
+| **Hardened by Default** | 10 MiB upload cap with magic-byte sniffing, `x-goog-api-key` header auth, model-name path validation, and dependency-free per-IP fixed-window rate limiting (`429` + `Retry-After`). |
+
+---
+
+## 🏗️ Architecture
+
+```text
+AI-DocParse/
+├── src/
+│   ├── main.rs        # Axum HTTP server, static file serving, /api/health, /api/parse, /api/verify, .env loader
+│   ├── parser.rs      # Typed ParsedDocument/LineItem structs, Gemini & Ollama clients, GSTIN & math verifier
+│   └── rate_limit.rs  # Lock-light per-IP fixed-window rate limiter with standard Retry-After headers
+├── static/
+│   ├── index.html     # Zero-build split-screen workspace
+│   ├── style.css      # Responsive dark/light theme & scrollable preview styling
+│   └── app.js         # Upload, client-side downscaling, live debounced verification, JSON/CSV export
+├── legacy/            # Archived original Python prototype (main.py, requirements.txt)
+├── .env.example       # Environment variable reference
+└── Cargo.toml         # Rust crate manifest
 ```
 
-### Using Gemini (native PDF & image support)
+---
 
-```sh
-export GEMINI_API_KEY="your_key_here"
+## 🔌 API Endpoints
+
+| Endpoint | Method | Description |
+| --- | --- | --- |
+| `/api/health` | `GET` | Returns server status, upload cap, rate-limit config, and configured provider availability. |
+| `/api/parse` | `POST` | Accepts `multipart/form-data` (`file`: PDF/PNG/JPEG/WebP up to 10 MiB, optional `provider` & `doc_type`). Returns `{ document, verification, elapsed_ms, ... }`. |
+| `/api/verify` | `POST` | Accepts a JSON `ParsedDocument` body and returns a pure-Rust `VerificationReport`. |
+
+---
+
+## ⚙️ Configuration
+
+Copy `.env.example` to `.env` and adjust as needed:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DEFAULT_PROVIDER` | `gemini` if key set, else `ollama` | Default extraction backend (`gemini` or `ollama`) |
+| `GEMINI_API_KEY` | *(unset)* | Enables Google Gemini API via `x-goog-api-key` header |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model ID |
+| `OLLAMA_URL` | `http://localhost:11434` | Local or remote Ollama server URL |
+| `OLLAMA_MODEL` | `qwen2.5vl:7b` | Local Ollama vision model (e.g., `qwen3.5:9b`, `gemma4:12b`, `qwen2.5vl:7b`) |
+| `HOST` | `127.0.0.1` | Server bind address |
+| `PORT` | `3000` | Server listen port |
+| `RATE_LIMIT_MAX_REQUESTS` | `20` | Max `POST /api/parse` requests per IP per window |
+| `RATE_LIMIT_WINDOW_SECS` | `60` | Rate-limit window duration in seconds |
+
+---
+
+## 💻 Quick Start
+
+```bash
+# 1. Copy environment template and fill in your key or Ollama model
+cp .env.example .env
+
+# 2. Run the server (defaults to http://127.0.0.1:3000)
+cargo run --release
+```
+
+Open `http://127.0.0.1:3000` in your browser, drop an invoice/challan, or click **Try Sample Invoice**.
+
+### Using Google Gemini (Native PDF & Images)
+
+```bash
+export GEMINI_API_KEY="your_gemini_api_key_here"
 cargo run --release
 ```
 
 ### Using Local Ollama (PNG, JPEG, WebP)
 
-```sh
-ollama pull qwen2.5vl:7b
+```bash
+ollama pull qwen3.5:9b   # or gemma4:12b / qwen2.5vl:7b
 ollama serve
-cargo run --release
+OLLAMA_MODEL=qwen3.5:9b cargo run --release
 ```
 
-> Ollama vision models accept images (`PNG`/`JPEG`/`WebP`), not raw PDFs. Uploading a PDF with `provider=ollama` returns a clear `400` response asking you to upload a page image or switch to Gemini.
+> **Note:** Ollama vision models accept images (`PNG`, `JPEG`, `WebP`), not raw PDFs. Uploading a PDF with `provider=ollama` returns a clear `400` response prompting you to upload a page image or switch to Gemini.
 
-## Configuration
+---
 
-Copy `.env.example` as a reference for supported environment variables:
+## 🧪 Development & Tests
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `DEFAULT_PROVIDER` | `gemini` if key set, else `ollama` | Default extraction backend |
-| `GEMINI_API_KEY` | unset | Enables Gemini API (`x-goog-api-key` header) |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model ID |
-| `OLLAMA_URL` | `http://localhost:11434` | Local or remote Ollama server URL |
-| `OLLAMA_MODEL` | `qwen2.5vl:7b` | Ollama vision model name |
-| `HOST` | `127.0.0.1` | Bind address |
-| `PORT` | `3000` | Listen port |
-| `RATE_LIMIT_MAX_REQUESTS` | `20` | Max `POST /api/parse` calls per IP per window |
-| `RATE_LIMIT_WINDOW_SECS` | `60` | Rate-limit window duration in seconds |
-
-## API Endpoints
-
-- `GET /api/health` — server status, upload cap, rate-limit settings, and provider availability.
-- `POST /api/parse` — `multipart/form-data` with `file` (PDF/PNG/JPEG/WebP, max 10 MiB) and optional `provider` (`gemini` or `ollama`). Returns `{ document, verification, elapsed_ms, ... }`.
-- `POST /api/verify` — JSON `ParsedDocument` body → returns pure-Rust `VerificationReport`.
-
-## Development & Tests
-
-```sh
+```bash
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-## Notes
+---
 
-AI extraction can still make mistakes — always review the highlighted GSTIN and arithmetic badges before exporting.
+## 🌐 Live Preview
+
+- **Preview URL:** [Coming soon](https://PREVIEW_URL_HERE)
+
+> AI extraction can still make mistakes — always review the highlighted GSTIN and arithmetic verification badges before exporting.
