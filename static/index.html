@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI-DocParse — Document Extraction &amp; Verification</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="8" y1="13" x2="16" y2="13" />
+            <line x1="8" y1="17" x2="13" y2="17" />
+          </svg>
+        </span>
+        <div>
+          <h1>AI-DocParse</h1>
+          <p class="subtitle">Warm-crafted invoice &amp; challan studio</p>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="pill-group">
+          <label class="control-pill" for="preset-select">
+            <span>Type</span>
+            <select id="preset-select" aria-label="Document preset">
+              <option value="auto">Auto-detect</option>
+              <option value="gst_invoice">GST Invoice</option>
+              <option value="delivery_challan">Delivery Challan</option>
+              <option value="receipt">Receipt</option>
+            </select>
+          </label>
+
+          <span class="pill-divider" aria-hidden="true"></span>
+
+          <label class="control-pill" for="provider-select">
+            <span>Engine</span>
+            <select id="provider-select" aria-label="Extraction provider">
+              <option value="gemini">Gemini</option>
+              <option value="ollama">Ollama (local)</option>
+            </select>
+          </label>
+        </div>
+
+        <span id="provider-hint" class="provider-hint" aria-live="polite">Checking…</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="clear-btn" class="btn btn-ghost btn-sm" type="button" title="Clear loaded file, preview, and all editor fields">
+          Clear
+        </button>
+
+        <button id="demo-btn" class="btn btn-secondary btn-sm" type="button" title="Load hardcoded JSON without calling AI (tests editor & Rust verifier)">
+          Demo Data (No AI)
+        </button>
+
+        <button id="ai-sample-btn" class="btn btn-primary btn-sm" type="button" title="Generate a real PNG invoice and run it through POST /api/parse">
+          Run AI Sample
+        </button>
+
+        <button
+          id="theme-btn"
+          class="theme-switch"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-label="Toggle light or dark theme"
+          title="Switch to light theme"
+        >
+          <span class="theme-thumb" aria-hidden="true"></span>
+          <span class="theme-icon theme-icon-moon" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </span>
+          <span class="theme-icon theme-icon-sun" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <line x1="12" y1="2" x2="12" y2="4" />
+              <line x1="12" y1="20" x2="12" y2="22" />
+              <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+              <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+              <line x1="2" y1="12" x2="4" y2="12" />
+              <line x1="20" y1="12" x2="22" y2="12" />
+              <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
+              <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
+            </svg>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <div id="alert-banner" class="alert" role="alert" hidden>
+      <span id="alert-text"></span>
+      <button id="alert-close" class="alert-close" type="button" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <main class="workspace">
+      <section class="pane pane-left" aria-label="Document upload and preview">
+        <div
+          id="drop-zone"
+          class="drop-zone"
+          role="button"
+          tabindex="0"
+          aria-label="Upload PDF or image file"
+        >
+          <input
+            id="file-input"
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp"
+            hidden
+          />
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <div class="drop-copy">
+            <strong>Drop PDF or image here</strong>
+            <span>Preview first, confirm Type &amp; Engine, then Extract &middot; max 10 MB</span>
+          </div>
+          <div class="drop-buttons">
+            <button id="browse-btn" class="btn btn-secondary btn-sm" type="button">Browse</button>
+            <button id="extract-btn" class="btn btn-primary btn-sm" type="button" disabled>
+              Extract
+            </button>
+            <button id="stop-btn" class="btn btn-danger btn-sm" type="button" hidden>
+              Stop
+            </button>
+          </div>
+        </div>
+
+        <div id="progress-panel" class="progress-panel" aria-live="polite" hidden>
+          <div class="progress-head">
+            <span id="progress-stage" class="progress-stage">Preparing…</span>
+            <span id="progress-elapsed" class="progress-elapsed mono">0.0s</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <div class="progress-steps">
+            <span data-step="prepare">1. Prepare</span>
+            <span data-step="upload">2. Upload</span>
+            <span data-step="extract">3. Extract</span>
+            <span data-step="verify">4. Verify</span>
+          </div>
+        </div>
+
+        <div id="zoom-bar" class="zoom-bar" hidden>
+          <span class="zoom-label">Image Zoom</span>
+          <div class="zoom-actions">
+            <button id="zoom-out-btn" class="btn btn-ghost btn-xs" type="button" aria-label="Zoom out">&minus;</button>
+            <button id="zoom-reset-btn" class="btn btn-ghost btn-xs mono" type="button">100%</button>
+            <button id="zoom-in-btn" class="btn btn-ghost btn-xs" type="button" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+
+        <div id="preview-stage" class="preview-stage">
+          <div id="preview-empty" class="preview-empty">
+            <div class="empty-illustration" aria-hidden="true">
+              <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="13" y2="17" />
+              </svg>
+            </div>
+            <p class="preview-empty-title">Your desk is ready</p>
+            <p>Drop an invoice, challan, or receipt above to preview it. Try <strong>Run AI Sample</strong> for end-to-end extraction, or <strong>Demo Data (No AI)</strong> to test the editor and Rust verifier instantly.</p>
+          </div>
+          <iframe id="pdf-preview" class="preview-frame" title="PDF preview" hidden></iframe>
+          <img id="img-preview" class="preview-image" alt="Uploaded document preview" hidden />
+          <div id="sample-preview" class="sample-paper" hidden></div>
+        </div>
+
+        <footer class="meta-bar" aria-live="polite">
+          <span id="meta-summary">Ready</span>
+          <span id="loading-indicator" class="spinner-wrap" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            Extracting…
+          </span>
+        </footer>
+      </section>
+
+      <section class="pane pane-right" aria-label="Extracted fields and verification">
+        <div class="verify-bar">
+          <div class="badge-group" aria-live="polite">
+            <span id="badge-overall" class="badge badge-skipped">Overall: Skipped</span>
+            <span id="badge-seller-gstin" class="badge badge-skipped">Seller: &mdash;</span>
+            <span id="badge-buyer-gstin" class="badge badge-skipped">Buyer: &mdash;</span>
+            <span id="badge-totals" class="badge badge-skipped">Totals: &mdash;</span>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="tab-group" role="tablist" aria-label="View mode">
+              <button id="tab-editor" class="tab is-active" type="button" role="tab" aria-selected="true">
+                Editor
+              </button>
+              <button id="tab-json" class="tab" type="button" role="tab" aria-selected="false">
+                Raw JSON
+              </button>
+            </div>
+            <button id="recalc-btn" class="btn btn-ghost btn-sm" type="button" title="Recalculate line totals, subtotal, tax, and grand total">
+              Recalc
+            </button>
+            <button id="export-json-btn" class="btn btn-secondary btn-sm" type="button">JSON</button>
+            <button id="export-csv-btn" class="btn btn-secondary btn-sm" type="button">CSV</button>
+          </div>
+        </div>
+
+        <div id="panel-editor" class="editor-scroll" role="tabpanel">
+          <section class="card" aria-labelledby="heading-meta">
+            <div class="card-head">
+              <h2 id="heading-meta" class="card-title">Document Metadata</h2>
+            </div>
+            <div class="grid-3">
+              <label class="field">
+                <span>Document Type</span>
+                <input data-field="document_type" type="text" placeholder="Tax Invoice" />
+              </label>
+              <label class="field">
+                <span>Document Number</span>
+                <input data-field="document_number" class="mono" type="text" placeholder="INV-2026-0142" />
+              </label>
+              <label class="field">
+                <span>Document Date</span>
+                <input data-field="document_date" class="mono" type="text" placeholder="2026-12-18" />
+              </label>
+              <label class="field">
+                <span>Currency</span>
+                <input data-field="currency" class="mono" type="text" placeholder="INR" />
+              </label>
+              <label class="field field-span-2">
+                <span>Place of Supply</span>
+                <input data-field="place_of_supply" type="text" placeholder="Karnataka (29)" />
+              </label>
+            </div>
+
+            <div class="grid-2 parties">
+              <div class="party-box">
+                <label class="field">
+                  <span>Seller Name</span>
+                  <input data-field="seller_name" type="text" placeholder="Seller company name" />
+                </label>
+                <label class="field">
+                  <span>Seller GSTIN</span>
+                  <input data-field="seller_gstin" class="mono" type="text" maxlength="15" placeholder="27AABCK4821F1ZS" />
+                </label>
+                <p id="msg-seller-gstin" class="check-note">Not checked yet.</p>
+              </div>
+
+              <div class="party-box">
+                <label class="field">
+                  <span>Buyer Name</span>
+                  <input data-field="buyer_name" type="text" placeholder="Buyer company name" />
+                </label>
+                <label class="field">
+                  <span>Buyer GSTIN</span>
+                  <input data-field="buyer_gstin" class="mono" type="text" maxlength="15" placeholder="29AADCB7383J1Z7" />
+                </label>
+                <p id="msg-buyer-gstin" class="check-note">Not checked yet.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="heading-items">
+            <div class="card-head">
+              <h2 id="heading-items" class="card-title">Line Items</h2>
+              <button id="add-item-btn" class="btn btn-secondary btn-xs" type="button">+ Add Item</button>
+            </div>
+            <div class="table-wrap">
+              <table class="items-table">
+                <thead>
+                  <tr>
+                    <th class="col-desc">Description</th>
+                    <th class="col-hsn">HSN/SAC</th>
+                    <th class="col-num">Qty</th>
+                    <th class="col-unit">Unit</th>
+                    <th class="col-num">Rate</th>
+                    <th class="col-num">Tax %</th>
+                    <th class="col-num">Total</th>
+                    <th class="col-check">Check</th>
+                    <th class="col-del" aria-label="Delete"></th>
+                  </tr>
+                </thead>
+                <tbody id="line-items-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="heading-totals">
+            <div class="card-head">
+              <h2 id="heading-totals" class="card-title">Totals Summary</h2>
+            </div>
+            <div class="grid-3">
+              <label class="field">
+                <span>Subtotal</span>
+                <input data-field="subtotal" data-type="number" class="mono" type="number" step="0.01" />
+              </label>
+              <label class="field">
+                <span>Tax Total</span>
+                <input data-field="tax_total" data-type="number" class="mono" type="number" step="0.01" />
+              </label>
+              <label class="field field-grand">
+                <span>Grand Total</span>
+                <input data-field="grand_total" data-type="number" class="mono" type="number" step="0.01" />
+              </label>
+            </div>
+            <p id="msg-totals" class="check-note">Add numeric totals to verify arithmetic.</p>
+          </section>
+
+          <section class="card" aria-labelledby="heading-notes">
+            <div class="card-head">
+              <h2 id="heading-notes" class="card-title">Notes &amp; Remarks</h2>
+            </div>
+            <label class="field">
+              <span class="sr-only">Notes</span>
+              <textarea data-field="notes" rows="2" placeholder="Payment terms, stamps, remarks…"></textarea>
+            </label>
+          </section>
+        </div>
+
+        <div id="panel-json" class="json-panel" role="tabpanel" hidden>
+          <div class="json-toolbar">
+            <span class="json-hint">Live-synced JSON output + verification report</span>
+            <button id="copy-json-btn" class="btn btn-secondary btn-xs" type="button">Copy JSON</button>
+          </div>
+          <pre id="json-output" class="json-output mono"></pre>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
