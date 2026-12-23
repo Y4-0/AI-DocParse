@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: ai-docparse
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: PORT
+        value: "10000"
+      - key: DEFAULT_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: TRUST_PROXY
+        value: "true"
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: "20"
+      - key: RATE_LIMIT_WINDOW_SECS
+        value: "60"
+      # Set this secret in the Render dashboard (never commit real keys).
+      - key: GEMINI_API_KEY
+        sync: false

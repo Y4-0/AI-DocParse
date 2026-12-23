@@ -116,8 +116,19 @@ cargo test
 
 ---
 
-## 🌐 Live Preview
+## 🌐 Live Preview & Free Cloud Deployment (Render)
 
 - **Preview URL:** [Coming soon](https://PREVIEW_URL_HERE)
+
+AI-DocParse ships with a portable multi-stage [`Dockerfile`](Dockerfile), [`.dockerignore`](.dockerignore), and [`render.yaml`](render.yaml) ready for **Render's Free Web Service tier** (512 MB RAM, 750 free hours/month, auto HTTPS — free instances spin down after 15 min idle and wake on the next request).
+
+1. Push this repo to GitHub.
+2. In Render, click **New → Blueprint** and select this repository (it detects `render.yaml` automatically).
+3. When prompted for `GEMINI_API_KEY`, paste your Gemini API key (or leave it unset if you only want **Demo Data (No AI)**).
+4. Once live, copy your `https://<app>.onrender.com` URL into the preview links above.
+
+> **Ollama on cloud hosting:** Local Ollama (`http://localhost:11434`) is **local-only** and is not expected to run on the free cloud preview. Use **Gemini** or **Demo Data (No AI)** on the hosted preview, and keep Ollama for local runs.
+>
+> **Other free Docker hosts:** The same `Dockerfile` works out of the box on Koyeb's free tier, Railway, Fly.io, or Google Cloud Run — just bind `HOST=0.0.0.0` and match the host's `PORT` env var.
 
 > AI extraction can still make mistakes — always review the highlighted GSTIN and arithmetic verification badges before exporting.
