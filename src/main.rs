@@ -448,7 +448,7 @@ mod tests {
             http: build_http_client(),
             parser: ParserConfig {
                 gemini_api_key: None,
-                gemini_model: "gemini-2.5-flash".to_string(),
+                gemini_model: "gemini-3.5-flash-lite".to_string(),
                 ollama_url: "http://localhost:11434".to_string(),
                 ollama_model: "qwen2.5vl:7b".to_string(),
                 default_provider: Provider::Ollama,

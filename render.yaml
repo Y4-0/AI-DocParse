@@ -14,7 +14,7 @@ services:
       - key: DEFAULT_PROVIDER
         value: gemini
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       - key: TRUST_PROXY
         value: "true"
       - key: RATE_LIMIT_MAX_REQUESTS

@@ -4,13 +4,13 @@
 
 **Fast, lean Rust web app that extracts structured JSON from invoices and delivery challans using Google Gemini or local Ollama vision models — with pure-Rust Indian GSTIN checksum & arithmetic verification.**
 
-### 🚀 [Open Live Preview →](https://PREVIEW_URL_HERE)
+### 🚀 [Open Live Preview →](https://ai-docparse.onrender.com/)
 
 `Rust (Edition 2024)` · `Axum 0.8` · `Tokio` · `Reqwest (rustls)` · `Google Gemini` · `Ollama Vision` · `Zero-Build Vanilla UI`
 
 </div>
 
-> **Try it in 5 seconds:** Open the [Live Preview](https://PREVIEW_URL_HERE) and click **Try Sample Invoice** to test live pure-Rust GSTIN mod-36 checksum & totals verification — no account and no API key required.
+> **Try it in 5 seconds:** Open the [Live Preview](https://ai-docparse.onrender.com/) and click **Try Sample Invoice** to test live pure-Rust GSTIN mod-36 checksum & totals verification — no account and no API key required.
 
 ---
 
@@ -20,7 +20,7 @@ AI-DocParse pairs a lightweight single-binary Rust (`axum`) backend with a zero-
 
 | Capability | Highlights |
 | --- | --- |
-| **Dual Extraction Engines** | **Google Gemini** (`gemini-2.5-flash`) supports native PDFs and images with strict `responseSchema` JSON output; **Local Ollama** runs vision models (`qwen3.5:9b`, `gemma4:12b`, `qwen2.5vl:7b`) privately on your machine for PNG, JPEG, and WebP images. |
+| **Dual Extraction Engines** | **Google Gemini** (`gemini-3.5-flash-lite`) supports native PDFs and images with strict `responseSchema` JSON output; **Local Ollama** runs vision models (`qwen3.5:9b`, `gemma4:12b`, `qwen2.5vl:7b`) privately on your machine for PNG, JPEG, and WebP images. |
 | **Pure-Rust Verification** | Validates 15-character **Indian GSTIN** format, state codes (including historical `25`/`28` codes), and mod-36 checksums, plus cross-checks every line item, subtotal, tax total, and grand total on every edit. |
 | **Split-Screen Review UI** | Drag-and-drop upload, scrollable zoomable image preview & inline PDF viewer, editable invoice/challan form, raw JSON view, 1-click **Recalc**, Dark/Light theme, and 1-click **JSON / CSV** export. |
 | **Fast & Lightweight** | Client-side 2000px image downscaling before upload, zero JS build step or frontend frameworks, and immediate buffer cleanup in Rust to keep peak memory low. |
@@ -65,7 +65,7 @@ Copy `.env.example` to `.env` and adjust as needed:
 | --- | --- | --- |
 | `DEFAULT_PROVIDER` | `gemini` if key set, else `ollama` | Default extraction backend (`gemini` or `ollama`) |
 | `GEMINI_API_KEY` | *(unset)* | Enables Google Gemini API via `x-goog-api-key` header |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model ID |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model ID |
 | `OLLAMA_URL` | `http://localhost:11434` | Local or remote Ollama server URL |
 | `OLLAMA_MODEL` | `qwen2.5vl:7b` | Local Ollama vision model (e.g., `qwen3.5:9b`, `gemma4:12b`, `qwen2.5vl:7b`) |
 | `HOST` | `127.0.0.1` | Server bind address |
@@ -118,7 +118,7 @@ cargo test
 
 ## 🌐 Live Preview & Free Cloud Deployment (Render)
 
-- **Preview URL:** [Coming soon](https://PREVIEW_URL_HERE)
+- **Preview URL:** [ai-docparse.onrender.com](https://ai-docparse.onrender.com/)
 
 AI-DocParse ships with a portable multi-stage [`Dockerfile`](Dockerfile), [`.dockerignore`](.dockerignore), and [`render.yaml`](render.yaml) ready for **Render's Free Web Service tier** (512 MB RAM, 750 free hours/month, auto HTTPS — free instances spin down after 15 min idle and wake on the next request).
 

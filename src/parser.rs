@@ -239,7 +239,7 @@ impl ParserConfig {
         let gemini_model = std::env::var("GEMINI_MODEL")
             .ok()
             .filter(|m| !m.trim().is_empty())
-            .unwrap_or_else(|| "gemini-2.5-flash".to_string());
+            .unwrap_or_else(|| "gemini-3.5-flash-lite".to_string());
 
         let ollama_url = std::env::var("OLLAMA_URL")
             .ok()
@@ -1014,7 +1014,7 @@ mod tests {
         let client = build_http_client();
         let config = ParserConfig {
             gemini_api_key: Some("fake-key".to_string()),
-            gemini_model: "gemini-2.5-flash/../../evil".to_string(),
+            gemini_model: "gemini-3.5-flash-lite/../../evil".to_string(),
             ollama_url: "http://localhost:11434".to_string(),
             ollama_model: "qwen2.5vl:7b".to_string(),
             default_provider: Provider::Gemini,
